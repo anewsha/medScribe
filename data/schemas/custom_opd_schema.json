@@ -1,0 +1,50 @@
+{
+  "schema_name": "Custom OPD Format",
+  "schema_version": "1.0",
+  "description": "Simplified OPD (Out-Patient Department) format for high-volume clinics",
+  "fields": {
+    "patient_info": {
+      "age": {"type": "string", "required": false},
+      "gender": {"type": "string", "required": false}
+    },
+    "presenting_complaint": {"type": "string", "required": true},
+    "brief_history": {"type": "string", "required": true},
+    "known_conditions": {"type": "array", "required": false},
+    "current_medications": {
+      "type": "array",
+      "required": false,
+      "item_schema": {
+        "name": {"type": "string"},
+        "dose": {"type": "string"},
+        "frequency": {"type": "string"},
+        "confidence": {"type": "float"}
+      }
+    },
+    "examination_findings": {"type": "string", "required": false},
+    "diagnosis": {"type": "string", "required": true},
+    "prescription": {
+      "type": "array",
+      "required": true,
+      "item_schema": {
+        "name": {"type": "string", "required": true},
+        "dose": {"type": "string", "required": true},
+        "frequency": {"type": "string", "required": true},
+        "duration": {"type": "string", "required": false},
+        "confidence": {"type": "float", "required": true}
+      }
+    },
+    "investigations_advised": {"type": "array", "required": false},
+    "follow_up": {"type": "string", "required": false},
+    "referral": {"type": "string", "required": false},
+    "flagged_items": {
+      "type": "array",
+      "required": true,
+      "item_schema": {
+        "text": {"type": "string"},
+        "resolved_to": {"type": "string"},
+        "reason": {"type": "string"},
+        "confidence": {"type": "float"}
+      }
+    }
+  }
+}

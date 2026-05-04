@@ -1,0 +1,44 @@
+# Core
+torch>=2.1.0
+transformers>=4.44.0
+accelerate>=0.30.0
+datasets>=2.19.0
+huggingface_hub>=0.23.0
+
+# Fine-tuning
+unsloth[colab-new]>=2024.8
+trl>=0.9.0
+peft>=0.11.0
+bitsandbytes>=0.43.0
+xformers
+
+# ASR
+openai-whisper>=20231117
+faster-whisper>=1.0.0
+
+# Audio processing
+pydub>=0.25.1
+soundfile>=0.12.1
+librosa>=0.10.0
+
+# Backend
+fastapi>=0.111.0
+uvicorn>=0.29.0
+python-multipart>=0.0.9
+pydantic>=2.7.0
+
+# Frontend serving
+jinja2>=3.1.0
+aiofiles>=23.2.0
+
+# Evaluation
+scikit-learn>=1.4.0
+jiwer>=3.0.0
+rouge-score>=0.1.2
+
+# Utilities
+tqdm>=4.66.0
+pandas>=2.2.0
+numpy>=1.26.0
+Pillow>=10.0.0
+python-dotenv>=1.0.0

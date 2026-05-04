@@ -1,0 +1,52 @@
+{
+  "schema_name": "SOAP Note",
+  "schema_version": "1.0",
+  "description": "Standard SOAP format used in most Western hospitals",
+  "fields": {
+    "subjective": {
+      "chief_complaint": {"type": "string", "required": true, "description": "Primary reason for visit"},
+      "history_of_present_illness": {"type": "string", "required": true, "description": "Detailed HPI"},
+      "review_of_systems": {"type": "string", "required": false, "description": "Systems review"},
+      "past_medical_history": {"type": "string", "required": false, "description": "PMH"},
+      "family_history": {"type": "string", "required": false, "description": "FHx"},
+      "social_history": {"type": "string", "required": false, "description": "SHx"},
+      "allergies": {"type": "array", "required": false, "description": "Known allergies"}
+    },
+    "objective": {
+      "vital_signs": {"type": "object", "required": false, "description": "BP, HR, Temp, RR, SpO2"},
+      "physical_examination": {"type": "string", "required": false, "description": "PE findings"},
+      "investigations_ordered": {"type": "array", "required": false, "description": "Labs/imaging ordered"}
+    },
+    "assessment": {
+      "primary_diagnosis": {"type": "string", "required": true, "description": "Primary Dx"},
+      "differential_diagnoses": {"type": "array", "required": false, "description": "DDx list"}
+    },
+    "plan": {
+      "medications": {
+        "type": "array",
+        "required": true,
+        "item_schema": {
+          "name": {"type": "string", "required": true},
+          "dose": {"type": "string", "required": true},
+          "frequency": {"type": "string", "required": true},
+          "duration": {"type": "string", "required": false},
+          "confidence": {"type": "float", "required": true, "min": 0.0, "max": 1.0}
+        }
+      },
+      "procedures": {"type": "array", "required": false},
+      "follow_up": {"type": "string", "required": false},
+      "referrals": {"type": "array", "required": false},
+      "patient_education": {"type": "string", "required": false}
+    },
+    "flagged_items": {
+      "type": "array",
+      "required": true,
+      "item_schema": {
+        "text": {"type": "string", "description": "Original text from transcript"},
+        "resolved_to": {"type": "string", "description": "What the model thinks it means"},
+        "reason": {"type": "string", "description": "Why it's flagged"},
+        "confidence": {"type": "float", "min": 0.0, "max": 1.0}
+      }
+    }
+  }
+}

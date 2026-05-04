@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedScribe AI — Clinical Documentation Assistant</title>
+    <meta name="description" content="AI-powered ambient clinical documentation assistant using Gemma 4">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">🩺</div>
+            <h1 class="app-title">MedScribe <span class="ai-badge">AI</span></h1>
+        </div>
+        <div class="header-right">
+            <div class="status-indicator" id="statusIndicator">
+                <span class="status-dot offline"></span>
+                <span class="status-text">Connecting...</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <!-- Left Panel: Input -->
+        <section class="panel input-panel">
+            <h2 class="panel-title">
+                <span class="panel-icon">🎙️</span> Consultation Input
+            </h2>
+
+            <!-- Consent Banner -->
+            <div class="consent-banner" id="consentBanner">
+                <div class="consent-icon">⚕️</div>
+                <div class="consent-text">
+                    <strong>Patient Informed Consent Required</strong>
+                    <p>Ensure patient has been informed and consented to audio recording before proceeding.</p>
+                </div>
+                <button class="btn btn-consent" id="consentBtn" onclick="acknowledgeConsent()">
+                    ✓ Consent Obtained
+                </button>
+            </div>
+
+            <!-- Controls (hidden until consent) -->
+            <div class="controls-area" id="controlsArea" style="display:none;">
+                <!-- Language & Schema Selection -->
+                <div class="settings-row">
+                    <div class="setting-group">
+                        <label for="languageSelect">Language</label>
+                        <select id="languageSelect">
+                            <option value="en">English</option>
+                            <option value="hi">Hindi (हिन्दी)</option>
+                            <option value="ta">Tamil (தமிழ்)</option>
+                            <option value="te">Telugu (తెలుగు)</option>
+                            <option value="bn">Bengali (বাংলা)</option>
+                            <option value="mr">Marathi (मराठी)</option>
+                            <option value="gu">Gujarati (ગુજરાતી)</option>
+                            <option value="kn">Kannada (ಕನ್ನಡ)</option>
+                            <option value="ar">Arabic (العربية)</option>
+                        </select>
+                    </div>
+                    <div class="setting-group">
+                        <label for="schemaSelect">Output Format</label>
+                        <select id="schemaSelect">
+                            <option value="soap">SOAP Notes</option>
+                            <option value="systems_based">Systems-Based</option>
+                            <option value="custom_opd">OPD Format</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Recording Controls -->
+                <div class="recording-section">
+                    <button class="btn btn-record" id="recordBtn" onclick="toggleRecording()">
+                        <span class="record-icon">⏺</span>
+                        <span class="record-text">START Recording</span>
+                    </button>
+                    <div class="recording-timer" id="recordingTimer" style="display:none;">
+                        <span class="timer-dot"></span>
+                        <span id="timerDisplay">00:00</span>
+                    </div>
+                </div>
+
+                <!-- OR Divider -->
+                <div class="divider"><span>OR</span></div>
+
+                <!-- Upload Audio -->
+                <div class="upload-section">
+                    <label class="upload-area" for="audioUpload" id="audioDropZone">
+                        <span class="upload-icon">📁</span>
+                        <span class="upload-text">Upload audio file</span>
+                        <span class="upload-hint">WAV, MP3, M4A — any length</span>
+                        <input type="file" id="audioUpload" accept="audio/*" onchange="handleAudioUpload(event)" hidden>
+                    </label>
+                </div>
+
+                <!-- OR Divider -->
+                <div class="divider"><span>OR</span></div>
+
+                <!-- Paste Transcript -->
+                <div class="transcript-input-section">
+                    <label for="manualTranscript">Paste transcript directly</label>
+                    <textarea id="manualTranscript" rows="6" placeholder="Paste a raw transcript here to process without audio..."></textarea>
+                    <button class="btn btn-process" id="processTextBtn" onclick="processTextTranscript()">
+                        Process Transcript →
+                    </button>
+                </div>
+
+                <!-- Patient History Upload -->
+                <div class="history-section">
+                    <h3 class="section-title">📄 Patient History (Optional)</h3>
+                    <label class="upload-area small" for="historyUpload">
+                        <span class="upload-icon">📋</span>
+                        <span class="upload-text">Upload old prescription / lab report</span>
+                        <input type="file" id="historyUpload" accept="image/*,.pdf" onchange="handleHistoryUpload(event)" hidden>
+                    </label>
+                    <div id="historyPreview" class="history-preview" style="display:none;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Panel: Output -->
+        <section class="panel output-panel">
+            <h2 class="panel-title">
+                <span class="panel-icon">📋</span> Clinical Notes
+                <span class="schema-badge" id="schemaBadge">SOAP</span>
+            </h2>
+
+            <!-- Processing State -->
+            <div class="processing-state" id="processingState" style="display:none;">
+                <div class="spinner"></div>
+                <div class="processing-steps" id="processingSteps"></div>
+            </div>
+
+            <!-- Empty State -->
+            <div class="empty-state" id="emptyState">
+                <div class="empty-icon">🩺</div>
+                <p>Record or upload a consultation to generate clinical notes</p>
+                <p class="empty-hint">Notes will appear here with confidence-highlighted fields</p>
+            </div>
+
+            <!-- Results -->
+            <div class="results" id="resultsArea" style="display:none;">
+                <!-- Confidence Summary Bar -->
+                <div class="confidence-bar" id="confidenceBar">
+                    <div class="confidence-item high" id="highRiskCount">
+                        <span class="conf-dot red"></span> <span>0</span> High Risk
+                    </div>
+                    <div class="confidence-item medium" id="medRiskCount">
+                        <span class="conf-dot yellow"></span> <span>0</span> Medium
+                    </div>
+                    <div class="confidence-item low" id="lowRiskCount">
+                        <span class="conf-dot green"></span> <span>0</span> OK
+                    </div>
+                </div>
+
+                <!-- Transcript Tab -->
+                <div class="result-tabs">
+                    <button class="tab active" onclick="switchTab('notes')">Clinical Notes</button>
+                    <button class="tab" onclick="switchTab('transcript')">Raw Transcript</button>
+                    <button class="tab" onclick="switchTab('json')">JSON Output</button>
+                    <button class="tab" onclick="switchTab('flagged')">⚠️ Flagged Items</button>
+                </div>
+
+                <div class="tab-content" id="notesTab">
+                    <div id="notesContent" class="notes-content"></div>
+                </div>
+                <div class="tab-content" id="transcriptTab" style="display:none;">
+                    <pre id="transcriptContent" class="transcript-content"></pre>
+                </div>
+                <div class="tab-content" id="jsonTab" style="display:none;">
+                    <pre id="jsonContent" class="json-content"></pre>
+                </div>
+                <div class="tab-content" id="flaggedTab" style="display:none;">
+                    <div id="flaggedContent" class="flagged-content"></div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="action-buttons">
+                    <button class="btn btn-approve" onclick="approveNotes()">✅ Approve & Save</button>
+                    <button class="btn btn-edit" onclick="editNotes()">✏️ Edit</button>
+                    <button class="btn btn-export" onclick="exportNotes()">📥 Export JSON</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>Powered by <strong>Gemma 4 E4B</strong> (Google DeepMind) • ASR by <strong>IndicWhisper</strong> (AI4Bharat) • Fine-tuned with <strong>Unsloth</strong></p>
+    </footer>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+{
+  "schema_name": "Systems-Based Format",
+  "schema_version": "1.0",
+  "description": "Systems-based history taking format common in Indian teaching hospitals",
+  "fields": {
+    "patient_demographics": {
+      "age": {"type": "string", "required": false},
+      "gender": {"type": "string", "required": false}
+    },
+    "chief_complaint": {"type": "string", "required": true},
+    "history_of_present_illness": {"type": "string", "required": true},
+    "past_history": {
+      "medical": {"type": "string", "required": false},
+      "surgical": {"type": "string", "required": false},
+      "obstetric_gynecological": {"type": "string", "required": false}
+    },
+    "personal_history": {
+      "diet": {"type": "string", "required": false},
+      "sleep": {"type": "string", "required": false},
+      "habits": {"type": "string", "required": false}
+    },
+    "family_history": {"type": "string", "required": false},
+    "general_examination": {"type": "string", "required": false},
+    "systemic_examination": {
+      "cardiovascular": {"type": "string", "required": false},
+      "respiratory": {"type": "string", "required": false},
+      "gastrointestinal": {"type": "string", "required": false},
+      "central_nervous_system": {"type": "string", "required": false},
+      "musculoskeletal": {"type": "string", "required": false}
+    },
+    "provisional_diagnosis": {"type": "string", "required": true},
+    "differential_diagnoses": {"type": "array", "required": false},
+    "investigations": {"type": "array", "required": false},
+    "treatment_plan": {
+      "medications": {
+        "type": "array",
+        "required": true,
+        "item_schema": {
+          "name": {"type": "string", "required": true},
+          "dose": {"type": "string", "required": true},
+          "route": {"type": "string", "required": false},
+          "frequency": {"type": "string", "required": true},
+          "duration": {"type": "string", "required": false},
+          "confidence": {"type": "float", "required": true}
+        }
+      },
+      "advice": {"type": "array", "required": false},
+      "follow_up": {"type": "string", "required": false}
+    },
+    "flagged_items": {
+      "type": "array",
+      "required": true,
+      "item_schema": {
+        "text": {"type": "string"},
+        "resolved_to": {"type": "string"},
+        "reason": {"type": "string"},
+        "confidence": {"type": "float"}
+      }
+    }
+  }
+}
