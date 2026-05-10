@@ -1,12 +1,3 @@
-"""
-Full pipeline test — run the entire MedScribe AI pipeline end-to-end
-with a sample transcript (no audio/GPU needed for testing the flow).
-
-Usage:
-    python scripts/run_full_pipeline.py
-    python scripts/run_full_pipeline.py --with-model  # requires GPU
-"""
-
 import json
 import sys
 import argparse
@@ -14,7 +5,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-# Sample noisy transcript for testing
 SAMPLE_NOISY_TRANSCRIPT = """
 uh yeah so doctor i've been um having this like pain in my chest for uh maybe 3 days now right
 it gets worse when i like go up the stairs and stuff
@@ -45,7 +35,6 @@ def test_without_model():
     print("  MedScribe AI — Pipeline Flow Test (no model)")
     print("=" * 60)
 
-    # Test 1: Schema loading
     print("\n📋 Test 1: Loading hospital schemas...")
     schema_dir = Path(__file__).parent.parent / "data" / "schemas"
     schemas = {}
@@ -57,18 +46,15 @@ def test_without_model():
     assert len(schemas) >= 3, "Expected at least 3 schemas"
     print(f"  Total schemas: {len(schemas)}")
 
-    # Test 2: Sample transcript
     print("\n📝 Test 2: Sample noisy transcript...")
     print(f"  Length: {len(SAMPLE_NOISY_TRANSCRIPT)} chars")
     print(f"  First 100 chars: {SAMPLE_NOISY_TRANSCRIPT[:100].strip()}...")
 
-    # Test 3: Expected output structure
     print("\n📊 Test 3: Expected output structure for SOAP schema...")
     expected_fields = schemas.get("soap_schema", {}).get("fields", {})
     for field in expected_fields:
         print(f"  • {field}")
 
-    # Test 4: Confidence analysis logic
     print("\n🔍 Test 4: Confidence analysis...")
     sample_output = {
         "chief_complaint": "Chest pain for 3 days",
@@ -89,7 +75,6 @@ def test_without_model():
     print(f"  🟡 Medium risk items: {len(medium_risk)}")
     print(f"  Total flagged: {len(sample_output['flagged_items'])}")
 
-    # Test 5: Check all files exist
     print("\n📁 Test 5: Project structure verification...")
     project_root = Path(__file__).parent.parent
     required_files = [
