@@ -1,15 +1,3 @@
-"""
-MedScribe AI — FastAPI Backend Server
-
-Serves the full pipeline: audio upload → ASR → Gemma 4 → structured notes.
-Also serves the frontend UI.
-
-Usage:
-    python backend/app.py
-    # or
-    uvicorn backend.app:app --host 0.0.0.0 --port 8000 --reload
-"""
-
 import os
 import json
 import tempfile
@@ -22,16 +10,11 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 
-# Add project root to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from backend.models import (
     TranscribeTextRequest, ProcessingResult, HealthResponse
 )
-
-# ──────────────────────────────────────────────────────────────
-# App Setup
-# ──────────────────────────────────────────────────────────────
 
 app = FastAPI(
     title="MedScribe AI",
@@ -46,12 +29,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Serve frontend
 FRONTEND_DIR = Path(__file__).parent.parent / "frontend"
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR / "static")), name="static")
 
-# Global pipeline (lazy loaded)
 _pipeline = None
 
 def get_pipeline():
@@ -66,10 +47,6 @@ def get_pipeline():
         )
     return _pipeline
 
-
-# ──────────────────────────────────────────────────────────────
-# Routes
-# ──────────────────────────────────────────────────────────────
 
 @app.get("/", response_class=HTMLResponse)
 async def serve_frontend():
@@ -138,7 +115,6 @@ async def process_audio(
         tmp_path = tmp.name
 
     try:
-        # Handle patient history upload
         history_path = None
         if patient_history:
             with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as htmp:
@@ -146,7 +122,6 @@ async def process_audio(
                 htmp.write(hcontent)
                 history_path = htmp.name
 
-        # Run pipeline
         result = pipe.process_consultation(
             audio_path=tmp_path,
             language=language,
@@ -202,10 +177,6 @@ async def ocr_document(document: UploadFile = File(...)):
     finally:
         os.unlink(tmp_path)
 
-
-# ──────────────────────────────────────────────────────────────
-# Run
-# ──────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
     import uvicorn
