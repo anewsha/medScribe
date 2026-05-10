@@ -1,20 +1,7 @@
-"""
-Fine-tune Gemma 4 E4B using Unsloth QLoRA.
-Run on AMD MI300X (or any GPU with sufficient VRAM).
-
-Usage:
-    python training/finetune_gemma4.py
-    python training/finetune_gemma4.py --epochs 5 --lr 1e-4
-"""
-
 import json
 import argparse
 from pathlib import Path
 from datasets import Dataset
-
-# ──────────────────────────────────────────────────────────────
-# Config
-# ──────────────────────────────────────────────────────────────
 
 def get_args():
     parser = argparse.ArgumentParser(description="Fine-tune Gemma 4 E4B")
@@ -34,10 +21,6 @@ def get_args():
     return parser.parse_args()
 
 
-# ──────────────────────────────────────────────────────────────
-# Data Loading
-# ──────────────────────────────────────────────────────────────
-
 def load_training_data(path: str) -> Dataset:
     """Load JSONL training data into a HuggingFace Dataset."""
     examples = []
@@ -47,7 +30,6 @@ def load_training_data(path: str) -> Dataset:
             if line:
                 examples.append(json.loads(line))
 
-    # The Unsloth SFT trainer expects a "conversations" column
     return Dataset.from_list(examples)
 
 
@@ -57,14 +39,9 @@ def formatting_func(example):
     return {"conversations": convos}
 
 
-# ──────────────────────────────────────────────────────────────
-# Main Training Loop
-# ──────────────────────────────────────────────────────────────
-
 def main():
     args = get_args()
 
-    # ── Step 1: Load Model ──
     print("=" * 60)
     print("  MedScribe AI — Gemma 4 E4B Fine-Tuning")
     print("=" * 60)
@@ -79,7 +56,6 @@ def main():
         load_in_4bit=True,
     )
 
-    # ── Step 2: Add LoRA Adapters ──
     print(f"\n🔧 Adding LoRA adapters (r={args.lora_r}, alpha={args.lora_alpha})")
     model = FastModel.get_peft_model(
         model,
@@ -94,12 +70,10 @@ def main():
         max_seq_length=args.max_seq_length,
     )
 
-    # Print trainable params
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total = sum(p.numel() for p in model.parameters())
     print(f"   Trainable: {trainable:,} / {total:,} ({100*trainable/total:.2f}%)")
 
-    # ── Step 3: Load Data ──
     print(f"\n📂 Loading training data: {args.train_data}")
     train_dataset = load_training_data(args.train_data)
     print(f"   Train examples: {len(train_dataset)}")
@@ -109,7 +83,6 @@ def main():
         val_dataset = load_training_data(args.val_data)
         print(f"   Val examples: {len(val_dataset)}")
 
-    # ── Step 4: Configure Trainer ──
     from trl import SFTTrainer
     from transformers import TrainingArguments
 
@@ -146,7 +119,6 @@ def main():
         max_seq_length=args.max_seq_length,
     )
 
-    # ── Step 5: Train! ──
     print(f"\n🚀 Starting training...")
     print(f"   Epochs: {args.epochs}")
     print(f"   Effective batch size: {args.batch_size * args.grad_accum}")
@@ -155,18 +127,15 @@ def main():
 
     trainer.train()
 
-    # ── Step 6: Save ──
     adapter_dir = output_dir / "final_adapter"
     print(f"\n💾 Saving LoRA adapter to {adapter_dir}")
     model.save_pretrained(str(adapter_dir))
     tokenizer.save_pretrained(str(adapter_dir))
 
-    # Also save merged model for easier inference
     merged_dir = output_dir / "merged_model"
     print(f"💾 Saving merged model to {merged_dir}")
     model.save_pretrained_merged(str(merged_dir), tokenizer)
 
-    # Push to Hub if requested
     if args.push_to_hub and args.hub_model_id:
         print(f"\n☁️  Pushing to HuggingFace Hub: {args.hub_model_id}")
         model.push_to_hub(args.hub_model_id)
