@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedScribe AI — Whisper + Gemma Pipeline</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🩺</text></svg>" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+</head>
+<body>
+
+  <div class="app">
+
+    <header class="header">
+      <div class="logo-area">
+        <div class="logo-icon"><i class="ti ti-stethoscope"></i></div>
+        <span class="logo-text">Med<span>Scribe</span> AI</span>
+      </div>
+      <div class="header-right">
+        <div class="mode-toggle" id="mode-toggle" role="tablist" aria-label="Conversation mode">
+          <button class="mode-option active" data-mode="onboarding" role="tab" aria-selected="true">
+            <i class="ti ti-clipboard-list"></i>
+            <span>Onboarding</span>
+          </button>
+          <button class="mode-option" data-mode="consultation" role="tab" aria-selected="false">
+            <i class="ti ti-stethoscope"></i>
+            <span>Consultation</span>
+          </button>
+          <div class="mode-slider" id="mode-slider"></div>
+        </div>
+        <span class="badge-edge" id="engine-badge">
+          <i class="ti ti-language"></i> WHISPER + GEMMA
+        </span>
+      </div>
+    </header>
+
+    <main class="main">
+
+      <!-- Model loader -->
+      <section class="card loader-card" id="loader-card">
+        <div class="loader-header">
+          <div class="loader-title">
+            <i class="ti ti-download"></i>
+            <span id="loader-title-text">Load Whisper Base</span>
+          </div>
+          <span class="loader-subtitle" id="loader-subtitle">~150 MB · downloads once · cached for offline use</span>
+        </div>
+        <div class="loader-progress" id="loader-progress" style="display:none;">
+          <div class="loader-bar"><div class="loader-bar-fill" id="loader-bar-fill"></div></div>
+          <div class="loader-files" id="loader-files">Initializing…</div>
+        </div>
+        <button class="action-btn primary loader-btn" id="load-model-btn">
+          <i class="ti ti-download"></i> Download &amp; load model
+        </button>
+      </section>
+
+      <!-- Session Info -->
+      <section class="card">
+        <div class="section-label">Session Info <span class="required-hint">* required to save</span></div>
+        <div class="meta-grid">
+          <div class="meta-field">
+            <label for="patient-name">Patient Name <span class="req-star">*</span></label>
+            <input type="text" id="patient-name" placeholder="e.g. Ramesh Kumar" required />
+          </div>
+          <div class="meta-field">
+            <label for="doctor-name">Doctor / Dept <span class="req-star">*</span></label>
+            <input type="text" id="doctor-name" placeholder="e.g. Dr. Sharma, OPD" required />
+          </div>
+        </div>
+      </section>
+
+      <!-- Language Selector -->
+      <section class="card">
+        <div class="section-label">Spoken Language → translates to English</div>
+        <div class="lang-helper">
+          <i class="ti ti-info-circle"></i>
+          Pick the language being spoken. Output will always be in English.
+        </div>
+        <div class="lang-pills" id="lang-pills">
+          <button class="lang-pill active" data-lang="hi">🇮🇳 Hindi</button>
+          <button class="lang-pill" data-lang="en">English</button>
+          <button class="lang-pill" data-lang="ta">Tamil</button>
+          <button class="lang-pill" data-lang="te">Telugu</button>
+          <button class="lang-pill" data-lang="bn">Bengali</button>
+          <button class="lang-pill" data-lang="mr">Marathi</button>
+          <button class="lang-pill" data-lang="gu">Gujarati</button>
+          <button class="lang-pill" data-lang="kn">Kannada</button>
+          <button class="lang-pill" data-lang="ml">Malayalam</button>
+          <button class="lang-pill" data-lang="pa">Punjabi</button>
+          <button class="lang-pill" data-lang="ur">Urdu</button>
+          <button class="lang-pill" data-lang="auto">🌐 Auto-detect</button>
+        </div>
+      </section>
+
+      <!-- Recorder -->
+      <section class="card">
+        <div class="recorder-center">
+
+          <div class="waveform" id="waveform">
+            <div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div><div class="wave-bar"></div>
+          </div>
+
+          <div class="mic-wrapper">
+            <div class="mic-ring" id="ring1"></div>
+            <div class="mic-ring mic-ring-2" id="ring2"></div>
+            <button class="mic-btn" id="mic-btn" aria-label="Start recording" disabled>
+              <i class="ti ti-microphone" id="mic-icon"></i>
+            </button>
+          </div>
+
+          <div class="timer-display" id="timer">00:00</div>
+
+          <div class="status-line">
+            <div class="status-dot" id="status-dot"></div>
+            <span id="status-text">Load the Whisper model to begin</span>
+          </div>
+
+          <div class="ctrl-row">
+            <button class="ctrl-btn" id="pause-btn" disabled>
+              <i class="ti ti-player-pause"></i> Pause
+            </button>
+            <button class="ctrl-btn danger" id="stop-btn" disabled>
+              <i class="ti ti-player-stop"></i> Stop &amp; process
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Side-by-side: Transcript + Gemma Output -->
+      <section class="dual-panel">
+
+        <!-- LEFT: Transcript -->
+        <div class="card panel-card">
+          <div class="panel-header">
+            <div class="section-label">
+              <i class="ti ti-file-text"></i> Whisper Transcript
+            </div>
+            <span class="panel-badge" id="transcript-badge"></span>
+          </div>
+          <div class="transcript-box empty" id="transcript-box" contenteditable="true">
+            English transcript will appear here…
+          </div>
+          <div class="panel-actions">
+            <button class="action-btn" id="copy-btn" disabled>
+              <i class="ti ti-copy"></i> Copy
+            </button>
+            <button class="action-btn" id="resend-btn" disabled title="Re-send to Gemma">
+              <i class="ti ti-refresh"></i> Re-process
+            </button>
+            <span class="word-count" id="word-count"></span>
+          </div>
+        </div>
+
+        <!-- RIGHT: Gemma Output -->
+        <div class="card panel-card">
+          <div class="panel-header">
+            <div class="section-label">
+              <i class="ti ti-brain"></i> <span id="gemma-panel-title">Patient Onboarding Notes</span>
+            </div>
+            <span class="panel-badge gemma-badge" id="gemma-badge"></span>
+          </div>
+          <div class="gemma-box empty" id="gemma-box">
+            <div class="gemma-placeholder">
+              Structured clinical notes will appear here once the transcript is processed by Gemma.
+            </div>
+          </div>
+          <div class="panel-actions">
+            <button class="action-btn" id="gemma-copy-btn" disabled>
+              <i class="ti ti-copy"></i> Copy
+            </button>
+            <button class="action-btn primary" id="save-btn" disabled title="Patient name and doctor name are required to save">
+              <i class="ti ti-device-floppy"></i> Save session
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Saved Sessions -->
+      <section class="card">
+        <div class="section-label">Saved Sessions</div>
+        <div class="sessions-list" id="sessions-list">
+          <div class="empty-sessions">No sessions yet — record your first consultation</div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
