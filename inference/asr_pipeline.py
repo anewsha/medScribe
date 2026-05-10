@@ -1,13 +1,3 @@
-"""
-ASR Pipeline — IndicWhisper / Whisper integration.
-Handles audio transcription in multiple Indian languages.
-
-Usage:
-    from inference.asr_pipeline import ASRPipeline
-    asr = ASRPipeline(model="indicwhisper")
-    transcript = asr.transcribe("recording.wav", language="hi")
-"""
-
 import os
 import tempfile
 from pathlib import Path
@@ -46,7 +36,6 @@ class ASRPipeline:
         print(f"🎙️ Loading ASR model: {self.model_id}")
 
         try:
-            # Try faster-whisper first (much faster inference)
             from faster_whisper import WhisperModel
             compute = "float16" if self.device != "cpu" else "int8"
             self._model = WhisperModel(
@@ -56,7 +45,6 @@ class ASRPipeline:
             self._backend = "faster_whisper"
             print("  Using faster-whisper backend")
         except (ImportError, Exception):
-            # Fallback to HuggingFace transformers
             import torch
             from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor, pipeline
 
@@ -124,7 +112,6 @@ class ASRPipeline:
                 "segments": segments_list,
             }
         else:
-            # Transformers pipeline
             result = self._model(
                 audio_path,
                 generate_kwargs={"language": lang_name},
