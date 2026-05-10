@@ -1,13 +1,3 @@
-"""
-Gemma 4 Inference — Role #2 (Clinical Reasoning) and Role #3 (OCR).
-Loads the fine-tuned model and runs inference on noisy transcripts.
-
-Usage:
-    from inference.gemma_inference import GemmaInference
-    gemma = GemmaInference(adapter_path="training/outputs/final_adapter")
-    result = gemma.process_transcript(transcript, schema, patient_history)
-"""
-
 import json
 import re
 from pathlib import Path
@@ -15,7 +5,6 @@ from typing import Optional
 
 
 class GemmaInference:
-    """Fine-tuned Gemma 4 E4B for clinical reasoning and OCR."""
 
     def __init__(self, adapter_path: str = None,
                  base_model: str = "unsloth/gemma-4-E4B-it",
@@ -27,7 +16,6 @@ class GemmaInference:
         self._tokenizer = None
 
     def _load_model(self):
-        """Lazy-load the model with LoRA adapter."""
         if self._model is not None:
             return
 
@@ -50,7 +38,6 @@ class GemmaInference:
                 load_in_4bit=self.load_in_4bit,
             )
 
-        # Set to inference mode
         from unsloth import FastModel as FM
         FM.for_inference(self._model)
         print("✅ Model ready for inference!")
@@ -84,14 +71,11 @@ class GemmaInference:
         return response.strip()
 
     def _extract_json(self, text: str) -> dict:
-        """Extract JSON from model response, handling formatting issues."""
-        # Try direct parse
         try:
             return json.loads(text)
         except json.JSONDecodeError:
             pass
 
-        # Try finding JSON in the response
         json_match = re.search(r'\{[\s\S]*\}', text)
         if json_match:
             try:
@@ -99,22 +83,10 @@ class GemmaInference:
             except json.JSONDecodeError:
                 pass
 
-        # Return as raw text if JSON extraction fails
         return {"raw_output": text, "parse_error": True}
 
     def process_transcript(self, transcript: str, schema: dict,
                            patient_history: str = None) -> dict:
-        """
-        Role #2: Process a noisy ASR transcript into structured clinical notes.
-
-        Args:
-            transcript: Raw noisy ASR transcript
-            schema: Hospital JSON schema for output format
-            patient_history: Optional extracted patient history context
-
-        Returns:
-            Structured clinical notes as dict
-        """
         system = (
             "You are MedScribe AI. You receive noisy ASR transcripts of doctor-patient "
             "consultations. These transcripts contain filler words, mispronounced medical "
@@ -138,17 +110,6 @@ class GemmaInference:
 
     def extract_patient_history(self, image_path: str = None,
                                 document_text: str = None) -> dict:
-        """
-        Role #3: Extract patient history from uploaded documents.
-        Uses Gemma 4 vision for images, text processing for OCR'd text.
-
-        Args:
-            image_path: Path to prescription/report image
-            document_text: Pre-OCR'd text from document
-
-        Returns:
-            Structured patient history as dict
-        """
         system = (
             "Extract all patient medical information from this document. "
             "Output as JSON with fields: patient_name, age, gender, diagnoses, "
@@ -169,7 +130,6 @@ class GemmaInference:
         return self._extract_json(response)
 
     def _generate_with_image(self, system: str, user: str, image_path: str) -> str:
-        """Generate with image input for vision OCR."""
         self._load_model()
 
         from PIL import Image
@@ -183,7 +143,6 @@ class GemmaInference:
             ]}
         ]
 
-        # Use processor for multimodal input
         input_text = self._tokenizer.apply_chat_template(
             messages, tokenize=False, add_generation_prompt=True
         )
