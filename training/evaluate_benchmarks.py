@@ -1,17 +1,3 @@
-"""
-Benchmark evaluation — run MedQA, PubMedQA, MedMCQA before and after fine-tuning.
-
-Usage:
-    # Baseline (before fine-tuning)
-    python training/evaluate_benchmarks.py --model unsloth/gemma-4-E4B-it --output results/baseline.json
-
-    # After fine-tuning
-    python training/evaluate_benchmarks.py --model training/outputs/final_adapter --output results/finetuned.json
-
-    # Compare
-    python training/evaluate_benchmarks.py --compare results/baseline.json results/finetuned.json
-"""
-
 import json
 import argparse
 import random
@@ -21,7 +7,6 @@ from datasets import load_dataset, load_from_disk
 
 
 def load_model(model_path: str):
-    """Load Gemma 4 for evaluation."""
     from unsloth import FastModel
     model, tokenizer = FastModel.from_pretrained(
         model_name=model_path,
@@ -34,17 +19,12 @@ def load_model(model_path: str):
 
 
 def generate(model, tokenizer, prompt: str, max_tokens: int = 64) -> str:
-    """Generate a short response."""
     messages = [{"role": "user", "content": prompt}]
     input_text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
     inputs = tokenizer(input_text, return_tensors="pt").to(model.device)
     outputs = model.generate(**inputs, max_new_tokens=max_tokens, temperature=0.0, do_sample=False)
     return tokenizer.decode(outputs[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
 
-
-# ──────────────────────────────────────────────────────────────
-# Benchmark Functions
-# ──────────────────────────────────────────────────────────────
 
 def eval_medqa(model, tokenizer, num_samples: int = 200) -> dict:
     """Evaluate on MedQA (USMLE-style questions)."""
@@ -76,7 +56,6 @@ def eval_medqa(model, tokenizer, num_samples: int = 200) -> dict:
         prompt = f"Answer this medical question with just the letter (A, B, C, or D).\n\nQuestion: {question}\n\n{options_text}\n\nAnswer:"
         response = generate(model, tokenizer, prompt, max_tokens=8)
 
-        # Extract letter from response
         pred_letter = None
         for char in response.upper():
             if char in "ABCD":
@@ -91,7 +70,6 @@ def eval_medqa(model, tokenizer, num_samples: int = 200) -> dict:
 
 
 def eval_pubmedqa(model, tokenizer, num_samples: int = 200) -> dict:
-    """Evaluate on PubMedQA (yes/no/maybe)."""
     print("\n📊 Evaluating PubMedQA...")
     try:
         ds = load_dataset("bigbio/pubmed_qa", "pubmed_qa_labeled_fold0_source", split="test")
@@ -207,10 +185,6 @@ def eval_noisy_cleanup(model, tokenizer, num_samples: int = 50) -> dict:
         "total": len(examples),
     }
 
-
-# ──────────────────────────────────────────────────────────────
-# Main
-# ──────────────────────────────────────────────────────────────
 
 def main():
     parser = argparse.ArgumentParser(description="Run medical benchmarks")
