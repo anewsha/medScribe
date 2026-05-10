@@ -1,12 +1,3 @@
-"""
-End-to-end pipeline: Audio → ASR → Gemma 4 → Structured Notes.
-
-Usage:
-    from inference.pipeline import MedScribePipeline
-    pipe = MedScribePipeline(adapter_path="training/outputs/final_adapter")
-    result = pipe.process_consultation("recording.wav", language="hi", schema="soap")
-"""
-
 import json
 from pathlib import Path
 from typing import Optional
@@ -16,7 +7,6 @@ from inference.gemma_inference import GemmaInference
 
 
 class MedScribePipeline:
-    """Full end-to-end MedScribe AI pipeline."""
 
     def __init__(self, adapter_path: str = None,
                  asr_model: str = "whisper-large",
@@ -28,7 +18,6 @@ class MedScribePipeline:
         self._schemas = self._load_schemas()
 
     def _load_schemas(self) -> dict:
-        """Load all available hospital schemas."""
         schemas = {}
         if self.schema_dir.exists():
             for f in self.schema_dir.glob("*.json"):
@@ -37,29 +26,14 @@ class MedScribePipeline:
         return schemas
 
     def get_available_schemas(self) -> list:
-        """Return list of available schema names."""
         return list(self._schemas.keys())
 
     def process_consultation(self, audio_path: str, language: str = "en",
                               schema: str = "soap",
                               patient_history_path: str = None,
                               patient_history_text: str = None) -> dict:
-        """
-        Process a full consultation: audio → transcript → structured notes.
-
-        Args:
-            audio_path: Path to audio recording
-            language: Language code (en, hi, ta, te, etc.)
-            schema: Schema name (soap, systems_based, custom_opd)
-            patient_history_path: Optional path to prescription/report image
-            patient_history_text: Optional pre-extracted patient history text
-
-        Returns:
-            dict with transcript, structured_notes, and metadata
-        """
         result = {"status": "processing", "steps": []}
 
-        # Step 1: ASR Transcription
         print("\n━━━ Step 1: Audio Transcription ━━━")
         asr_result = self.asr.transcribe(audio_path, language=language)
         transcript = asr_result["text"]
@@ -72,7 +46,6 @@ class MedScribePipeline:
         result["steps"].append("ASR transcription complete")
         print(f"  📝 Transcript length: {len(transcript)} chars")
 
-        # Step 2: Patient History OCR (if provided)
         patient_history = patient_history_text
         if patient_history_path:
             print("\n━━━ Step 2: Patient History OCR ━━━")
@@ -84,7 +57,6 @@ class MedScribePipeline:
             result["steps"].append("Patient history OCR complete")
             print(f"  📄 Extracted patient history")
 
-        # Step 3: Clinical Reasoning
         print("\n━━━ Step 3: Clinical Reasoning ━━━")
         schema_data = self._schemas.get(schema, self._schemas.get("soap", {}))
         structured_notes = self.gemma.process_transcript(
@@ -96,7 +68,6 @@ class MedScribePipeline:
         result["schema_used"] = schema
         result["steps"].append("Clinical reasoning complete")
 
-        # Step 4: Add confidence analysis
         result["confidence_summary"] = self._analyze_confidence(structured_notes)
         result["status"] = "complete"
 
